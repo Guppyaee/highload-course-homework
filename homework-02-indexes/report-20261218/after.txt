@@ -1,0 +1,60 @@
+CREATE UNIQUE INDEX users_pkey ON public.users USING btree (id)
+CREATE INDEX users_search_prefix_idx ON public.users USING btree (last_name, first_name)
+CREATE UNIQUE INDEX users_identity_idx ON public.users USING btree (lower(first_name), lower(last_name), birth_date, city)
+('Гле', 'Фом')
+Sort  (cost=396.42..396.78 rows=147 width=55) (actual time=0.226..0.230 rows=112 loops=1)
+  Sort Key: id
+  Sort Method: quicksort  Memory: 33kB
+  Buffers: shared hit=123
+  ->  Bitmap Heap Scan on users  (cost=110.01..391.12 rows=147 width=55) (actual time=0.058..0.180 rows=112 loops=1)
+        Filter: ((first_name ~~ 'Гле%'::text) AND (last_name ~~ 'Фом%'::text))
+        Heap Blocks: exact=112
+        Buffers: shared hit=123
+        ->  Bitmap Index Scan on users_search_prefix_idx  (cost=0.00..109.97 rows=73 width=0) (actual time=0.031..0.032 rows=112 loops=1)
+              Index Cond: ((last_name >= 'Фом'::text) AND (last_name < 'Фон'::text) AND (first_name >= 'Гле'::text) AND (first_name < 'Глж'::text))
+              Buffers: shared hit=11
+Planning:
+  Buffers: shared hit=11
+Planning Time: 0.161 ms
+Execution Time: 0.275 ms
+('Зо', 'Шар')
+Sort  (cost=427.26..427.67 rows=164 width=55) (actual time=0.191..0.195 rows=120 loops=1)
+  Sort Key: id
+  Sort Method: quicksort  Memory: 34kB
+  Buffers: shared hit=130
+  ->  Bitmap Heap Scan on users  (cost=110.01..421.23 rows=164 width=55) (actual time=0.040..0.164 rows=120 loops=1)
+        Filter: ((first_name ~~ 'Зо%'::text) AND (last_name ~~ 'Шар%'::text))
+        Heap Blocks: exact=119
+        Buffers: shared hit=130
+        ->  Bitmap Index Scan on users_search_prefix_idx  (cost=0.00..109.97 rows=81 width=0) (actual time=0.028..0.028 rows=120 loops=1)
+              Index Cond: ((last_name >= 'Шар'::text) AND (last_name < 'Шас'::text) AND (first_name >= 'Зо'::text) AND (first_name < 'Зп'::text))
+              Buffers: shared hit=11
+Planning:
+  Buffers: shared hit=4
+Planning Time: 0.096 ms
+Execution Time: 0.222 ms
+('Вад', 'Чер')
+Sort  (cost=10.75..10.94 rows=74 width=55) (actual time=0.168..0.171 rows=127 loops=1)
+  Sort Key: id
+  Sort Method: quicksort  Memory: 35kB
+  Buffers: shared hit=139
+  ->  Index Scan using users_search_prefix_idx on users  (cost=0.42..8.46 rows=74 width=55) (actual time=0.014..0.144 rows=127 loops=1)
+        Index Cond: ((last_name >= 'Чер'::text) AND (last_name < 'Чес'::text) AND (first_name >= 'Вад'::text) AND (first_name < 'Вае'::text))
+        Filter: ((first_name ~~ 'Вад%'::text) AND (last_name ~~ 'Чер%'::text))
+        Buffers: shared hit=139
+Planning Time: 0.097 ms
+Execution Time: 0.195 ms
+('Лил', 'Кал')
+Sort  (cost=400.33..400.70 rows=149 width=55) (actual time=0.204..0.207 rows=120 loops=1)
+  Sort Key: id
+  Sort Method: quicksort  Memory: 35kB
+  Buffers: shared hit=131
+  ->  Bitmap Heap Scan on users  (cost=110.07..394.95 rows=149 width=55) (actual time=0.066..0.181 rows=120 loops=1)
+        Filter: ((first_name ~~ 'Лил%'::text) AND (last_name ~~ 'Кал%'::text))
+        Heap Blocks: exact=120
+        Buffers: shared hit=131
+        ->  Bitmap Index Scan on users_search_prefix_idx  (cost=0.00..110.03 rows=74 width=0) (actual time=0.025..0.025 rows=120 loops=1)
+              Index Cond: ((last_name >= 'Кал'::text) AND (last_name < 'Кам'::text) AND (first_name >= 'Лил'::text) AND (first_name < 'Лим'::text))
+              Buffers: shared hit=11
+Planning Time: 0.061 ms
+Execution Time: 0.231 ms

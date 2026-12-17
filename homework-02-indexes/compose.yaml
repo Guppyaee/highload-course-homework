@@ -1,0 +1,39 @@
+name: otus-indexes
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: indexes
+      POSTGRES_INITDB_ARGS: "--lc-collate=C --encoding=UTF8"
+      POSTGRES_PASSWORD: bench
+    volumes:
+      - ../schema.sql:/docker-entrypoint-initdb.d/schema.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h localhost -U postgres -d indexes"]
+      interval: 3s
+      retries: 20
+  api:
+    build: ..
+    environment: &env
+      DATABASE_URL: postgresql://postgres:bench@db/indexes
+      JWT_SECRET: local-benchmark-only
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
+      interval: 3s
+      retries: 20
+  bench:
+    profiles: ["experiment"]
+    build:
+      context: ..
+      dockerfile: homework-02-indexes/Dockerfile
+    environment: *env
+    volumes:
+      - ./results:/results
+    depends_on:
+      api:
+        condition: service_healthy
+    entrypoint: ["python", "-u", "bench.py"]
+    command: ["--check"]

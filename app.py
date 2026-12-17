@@ -3,7 +3,8 @@ from datetime import date, datetime, timedelta, timezone
 
 import jwt
 import psycopg
-from fastapi import Depends, FastAPI, HTTPException, status
+from fastapi import Depends, FastAPI, HTTPException, Query
+from psycopg.rows import dict_row
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from pydantic import BaseModel, Field
 from pwdlib import PasswordHash
@@ -80,6 +81,29 @@ def login(data: LoginRequest):
     if not row or not password_hash.verify(data.password, row[0]):
         raise HTTPException(status_code=401, detail="Invalid credentials")
     return {"access_token": token_for(data.user_id), "token_type": "bearer"}
+
+
+SEARCH_SQL = """
+    SELECT id, first_name, last_name, birth_date, gender, interests, city
+    FROM users
+    WHERE first_name LIKE %s ESCAPE '!' AND last_name LIKE %s ESCAPE '!'
+    ORDER BY id ASC
+"""
+
+
+def prefix(value: str) -> str:
+    return value.replace("!", "!!").replace("%", "!%").replace("_", "!_") + "%"
+
+
+@app.get("/user/search")
+def search_users(
+    first_name: str = Query(min_length=1, max_length=100),
+    last_name: str = Query(min_length=1, max_length=100),
+    _: int = Depends(current_user),
+):
+    with connection() as conn, conn.cursor(row_factory=dict_row) as cursor:
+        cursor.execute(SEARCH_SQL, (prefix(first_name), prefix(last_name)))
+        return cursor.fetchall()
 
 
 @app.get("/user/get/{user_id}")

@@ -1,0 +1,72 @@
+CREATE UNIQUE INDEX users_pkey ON public.users USING btree (id)
+CREATE UNIQUE INDEX users_identity_idx ON public.users USING btree (lower(first_name), lower(last_name), birth_date, city)
+('Гле', 'Фом')
+Gather Merge  (cost=31659.83..31674.07 rows=122 width=55) (actual time=30.309..32.143 rows=112 loops=1)
+  Workers Planned: 2
+  Workers Launched: 2
+  Buffers: shared hit=5003 read=19479
+  ->  Sort  (cost=30659.81..30659.96 rows=61 width=55) (actual time=28.474..28.476 rows=37 loops=3)
+        Sort Key: id
+        Sort Method: quicksort  Memory: 28kB
+        Buffers: shared hit=5003 read=19479
+        Worker 0:  Sort Method: quicksort  Memory: 28kB
+        Worker 1:  Sort Method: quicksort  Memory: 27kB
+        ->  Parallel Seq Scan on users  (cost=0.00..30658.00 rows=61 width=55) (actual time=0.560..28.352 rows=37 loops=3)
+              Filter: ((first_name ~~ 'Гле%'::text) AND (last_name ~~ 'Фом%'::text))
+              Rows Removed by Filter: 333296
+              Buffers: shared hit=4929 read=19479
+Planning:
+  Buffers: shared hit=12
+Planning Time: 0.127 ms
+Execution Time: 32.171 ms
+('Зо', 'Шар')
+Gather Merge  (cost=31660.09..31675.96 rows=136 width=55) (actual time=30.027..31.784 rows=120 loops=1)
+  Workers Planned: 2
+  Workers Launched: 2
+  Buffers: shared hit=5099 read=19383
+  ->  Sort  (cost=30660.07..30660.24 rows=68 width=55) (actual time=27.977..27.979 rows=40 loops=3)
+        Sort Key: id
+        Sort Method: quicksort  Memory: 28kB
+        Buffers: shared hit=5099 read=19383
+        Worker 0:  Sort Method: quicksort  Memory: 27kB
+        Worker 1:  Sort Method: quicksort  Memory: 28kB
+        ->  Parallel Seq Scan on users  (cost=0.00..30658.00 rows=68 width=55) (actual time=0.588..27.859 rows=40 loops=3)
+              Filter: ((first_name ~~ 'Зо%'::text) AND (last_name ~~ 'Шар%'::text))
+              Rows Removed by Filter: 333293
+              Buffers: shared hit=5025 read=19383
+Planning Time: 0.079 ms
+Execution Time: 31.814 ms
+('Вад', 'Чер')
+Gather Merge  (cost=31658.79..31666.03 rows=62 width=55) (actual time=31.270..33.460 rows=127 loops=1)
+  Workers Planned: 2
+  Workers Launched: 2
+  Buffers: shared hit=5195 read=19287
+  ->  Sort  (cost=30658.77..30658.85 rows=31 width=55) (actual time=29.373..29.376 rows=42 loops=3)
+        Sort Key: id
+        Sort Method: quicksort  Memory: 27kB
+        Buffers: shared hit=5195 read=19287
+        Worker 0:  Sort Method: quicksort  Memory: 28kB
+        Worker 1:  Sort Method: quicksort  Memory: 28kB
+        ->  Parallel Seq Scan on users  (cost=0.00..30658.00 rows=31 width=55) (actual time=0.355..29.247 rows=42 loops=3)
+              Filter: ((first_name ~~ 'Вад%'::text) AND (last_name ~~ 'Чер%'::text))
+              Rows Removed by Filter: 333291
+              Buffers: shared hit=5121 read=19287
+Planning Time: 0.077 ms
+Execution Time: 33.493 ms
+('Лил', 'Кал')
+Gather Merge  (cost=31659.87..31674.34 rows=124 width=55) (actual time=27.748..29.569 rows=120 loops=1)
+  Workers Planned: 2
+  Workers Launched: 2
+  Buffers: shared hit=5291 read=19191
+  ->  Sort  (cost=30659.85..30660.00 rows=62 width=55) (actual time=25.959..25.962 rows=40 loops=3)
+        Sort Key: id
+        Sort Method: quicksort  Memory: 29kB
+        Buffers: shared hit=5291 read=19191
+        Worker 0:  Sort Method: quicksort  Memory: 28kB
+        Worker 1:  Sort Method: quicksort  Memory: 27kB
+        ->  Parallel Seq Scan on users  (cost=0.00..30658.00 rows=62 width=55) (actual time=0.809..25.836 rows=40 loops=3)
+              Filter: ((first_name ~~ 'Лил%'::text) AND (last_name ~~ 'Кал%'::text))
+              Rows Removed by Filter: 333293
+              Buffers: shared hit=5217 read=19191
+Planning Time: 0.079 ms
+Execution Time: 29.599 ms
