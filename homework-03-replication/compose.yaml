@@ -1,0 +1,66 @@
+name: otus-replication
+x-db: &db
+  image: postgres:16-alpine
+  environment:
+    POSTGRES_PASSWORD: localbench
+    POSTGRES_DB: social
+    POSTGRES_INITDB_ARGS: "--lc-collate=C --encoding=UTF8"
+  command: ["postgres", "-c", "shared_preload_libraries=pg_stat_statements", "-c", "wal_keep_size=256MB"]
+  healthcheck:
+    test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "postgres"]
+    interval: 3s
+    retries: 40
+x-replica: &replica
+  <<: *db
+  entrypoint: ["sh", "/replica.sh"]
+  depends_on:
+    primary:
+      condition: service_healthy
+x-api: &api
+  build: ..
+  healthcheck:
+    test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
+    interval: 3s
+    retries: 20
+services:
+  primary:
+    <<: *db
+    volumes:
+      - primary-data:/var/lib/postgresql/data
+      - ../schema.sql:/docker-entrypoint-initdb.d/01.sql:ro
+      - ./init.sh:/docker-entrypoint-initdb.d/02.sh:ro
+  r1:
+    <<: *replica
+    hostname: r1
+    volumes:
+      - r1-data:/var/lib/postgresql/data
+      - ./replica.sh:/replica.sh:ro
+  r2:
+    <<: *replica
+    hostname: r2
+    volumes:
+      - r2-data:/var/lib/postgresql/data
+      - ./replica.sh:/replica.sh:ro
+  baseline:
+    <<: *api
+    environment:
+      DATABASE_URL: postgresql://postgres:localbench@primary/social
+      JWT_SECRET: local-only
+  api:
+    <<: *api
+    environment:
+      DATABASE_URL: postgresql://postgres:localbench@${WRITER:-primary}/social
+      READ_HOSTS: ${READERS:-r1 r2}
+      JWT_SECRET: local-only
+  bench:
+    profiles: [experiment]
+    build:
+      context: ..
+      dockerfile: homework-03-replication/Dockerfile
+    volumes:
+      - ./results:/results
+    entrypoint: ["python", "-u", "bench.py"]
+volumes:
+  primary-data:
+  r1-data:
+  r2-data:

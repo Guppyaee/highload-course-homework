@@ -1,4 +1,5 @@
 import os
+from itertools import cycle
 from datetime import date, datetime, timedelta, timezone
 
 import jwt
@@ -10,6 +11,7 @@ from pydantic import BaseModel, Field
 from pwdlib import PasswordHash
 
 DATABASE_URL = os.getenv("DATABASE_URL", "postgresql://social:social@localhost:5432/social")
+read_hosts = cycle(os.getenv("READ_HOSTS", "").split())
 JWT_SECRET = os.getenv("JWT_SECRET", "change-me-in-production")
 password_hash = PasswordHash.recommended()
 security = HTTPBearer()
@@ -33,6 +35,14 @@ class LoginRequest(BaseModel):
 
 def connection():
     return psycopg.connect(DATABASE_URL)
+
+
+def read_connection():
+    host = next(read_hosts, None)
+    if not host:
+        return connection()
+    return psycopg.connect(DATABASE_URL, host=host, target_session_attrs="standby",
+                           connect_timeout=3)
 
 
 def token_for(user_id: int) -> str:
@@ -101,14 +111,14 @@ def search_users(
     last_name: str = Query(min_length=1, max_length=100),
     _: int = Depends(current_user),
 ):
-    with connection() as conn, conn.cursor(row_factory=dict_row) as cursor:
+    with read_connection() as conn, conn.cursor(row_factory=dict_row) as cursor:
         cursor.execute(SEARCH_SQL, (prefix(first_name), prefix(last_name)))
         return cursor.fetchall()
 
 
 @app.get("/user/get/{user_id}")
 def get_user(user_id: int, _: int = Depends(current_user)):
-    with connection() as conn:
+    with read_connection() as conn:
         row = conn.execute("""
             SELECT id, first_name, last_name, birth_date, gender, interests, city
             FROM users WHERE id = %s

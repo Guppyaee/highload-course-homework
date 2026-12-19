@@ -1,0 +1,9 @@
+{
+  "writer": "r1",
+  "reader": "r2",
+  "acknowledged": 533,
+  "stored": 533,
+  "missing": [],
+  "unconfirmed": [],
+  "time": 1797585043.7819645
+}
